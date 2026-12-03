@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI缺口挖掘助手 · 交互原型 v0.1</title>
+<style>
+:root{
+  --bg:#f5f7fa; --card:#ffffff; --ink:#1f2937; --sub:#6b7280; --line:#e5e7eb;
+  --pri:#2563eb; --pri-d:#1d4ed8; --ok:#059669; --warn:#d97706; --err:#dc2626;
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:8px;font-size:15px;padding:10px 20px;transition:.15s}
+button:active{transform:scale(.98)}
+.btn-pri{background:var(--pri);color:#fff}
+.btn-pri:hover{background:var(--pri-d)}
+.btn-sec{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn-sec:hover{border-color:var(--pri);color:var(--pri)}
+.btn-ghost{background:transparent;color:var(--sub);padding:6px 10px}
+.btn-ghost:hover{color:var(--err)}
+.btn[disabled],button[disabled]{opacity:.5;cursor:not-allowed}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.brand{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--pri)}
+.steps{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--sub)}
+.steps .s{display:flex;align-items:center;gap:6px}
+.steps .n{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;background:#fff}
+.steps .s.on .n{background:var(--pri);border-color:var(--pri);color:#fff}
+.steps .s.on{color:var(--ink);font-weight:600}
+.steps .bar{width:26px;height:1px;background:var(--line)}
+main{max-width:960px;margin:0 auto;padding:28px 20px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;margin-bottom:18px}
+h1{font-size:24px;margin-bottom:8px}
+h2{font-size:19px;margin-bottom:14px}
+.sub{color:var(--sub);font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:20px;background:#eef2ff;color:var(--pri);margin-right:6px}
+.tag.warn{background:#fef3c7;color:var(--warn)}
+.tag.err{background:#fee2e2;color:var(--err)}
+.tag.ok{background:#d1fae5;color:var(--ok)}
+.banner{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:var(--r);padding:10px 16px;font-size:13px;margin-bottom:16px}
+.drop{border:2px dashed #cbd5e1;border-radius:var(--r);padding:46px 20px;text-align:center;color:var(--sub);transition:.15s;cursor:pointer}
+.drop:hover,.drop.drag{border-color:var(--pri);background:#eff6ff;color:var(--pri)}
+.drop .big{font-size:40px;margin-bottom:10px}
+textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:inherit;font-size:14px;resize:vertical}
+input[type=text],input[type=number],input[type=password],select{border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px;font-family:inherit;width:100%}
+label{font-weight:600;font-size:14px;display:block;margin:12px 0 6px}
+.hint{font-size:13px;color:var(--sub)}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left}
+th{background:#f9fafb;color:var(--sub);font-weight:600;font-size:13px}
+tr:hover td{background:#f9fafb}
+.progress-wrap{background:#e5e7eb;border-radius:20px;height:12px;overflow:hidden;margin:14px 0}
+.progress{background:var(--pri);height:100%;width:0;border-radius:20px;transition:width .3s}
+.file-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.file-item .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.stage{display:none}
+.stage.genning{display:block;color:var(--sub);font-size:14px}
+.stage .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gap-card,.topic-card{border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+.gap-card h4,.topic-card h4{margin-bottom:6px;font-size:16px}
+.ev-link{color:var(--pri);cursor:pointer;text-decoration:underline dotted;font-size:13px;margin-left:8px}
+.ev-link:hover{color:var(--pri-d)}
+.meta{font-size:13px;color:var(--sub)}
+.modal-mask{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:50;align-items:center;justify-content:center;padding:20px}
+.modal-mask.show{display:flex}
+.modal{background:#fff;border-radius:var(--r);max-width:640px;width:100%;max-height:86vh;overflow:auto;padding:26px}
+.modal h3{margin-bottom:14px}
+.modal .close-row{display:flex;justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 22px;border-radius:30px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+#toast.show{opacity:.95}
+.quote{background:#f8fafc;border-left:3px solid var(--pri);padding:8px 14px;font-size:13px;color:var(--sub);margin:8px 0;border-radius:0 8px 8px 0}
+.kv{display:flex;gap:8px;align-items:center}
+.kv input{flex:1}
+.mask-note{font-size:12px;color:var(--sub)}
+@media print{
+  .topbar,.noprint{display:none!important}
+  body{background:#fff}
+  .card{border:none;padding:8px 0}
+  .stage{display:block!important}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot"></span>AI缺口挖掘助手 <span class="tag">交互原型 v0.1</span></div>
+  <div class="steps">
+    <span class="s on" id="st1"><span class="n">1</span>上传</span><span class="bar"></span>
+    <span class="s" id="st2"><span class="n">2</span>确认</span><span class="bar"></span>
+    <span class="s" id="st3"><span class="n">3</span>报告</span>
+    <button class="btn-ghost" onclick="openSettings()" title="设置">⚙ 设置</button>
+  </div>
+</div>
+
+<main>
+
+  <!-- 首页 -->
+  <section id="view-home">
+    <div class="card" style="text-align:center;padding:56px 26px">
+      <div style="font-size:44px;margin-bottom:12px">📚</div>
+      <h1>从一批文献,找到你的研究选题</h1>
+      <p class="sub">输入文献 → 抽取证据 → 找到缺口 → 给出带证据的题目建议</p>
+      <div class="row" style="justify-content:center;margin-top:18px">
+        <span class="tag">三步完成</span><span class="tag">证据可点回原文</span><span class="tag">本机运行·文献不出电脑</span>
+      </div>
+      <div class="actions" style="justify-content:center">
+        <button class="btn-pri" style="padding:14px 40px;font-size:17px" onclick="startFlow()">开始选题</button>
+      </div>
+      <p class="hint" id="keyStatus" style="margin-top:14px"></p>
+    </div>
+    <div class="card">
+      <h2>使用流程(3 步)</h2>
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1"><span class="tag">1</span><b>上传</b><p class="hint">批量选择 PDF(只列清单,原型不解析正文),或粘贴标题+摘要(「---」行分隔多篇)</p></div>
+        <div style="flex:1"><span class="tag">2</span><b>确认</b><p class="hint">默认值已选好:摘要级分析、5 个选题——点「直接开始」即可,也可逐篇勾选全文精读</p></div>
+        <div style="flex:1"><span class="tag">3</span><b>报告</b><p class="hint">分阶段生成:文献概览 → 缺口清单 → 选题建议;每个结论可点开看原文证据;一键导出 Word/PDF</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Key 引导页 -->
+  <section id="view-key" style="display:none">
+    <div class="card" style="max-width:560px;margin:0 auto">
+      <h2>① 配置 DeepSeek API Key</h2>
+      <p class="sub">首次使用需要配置你自己的 DeepSeek API Key(费用按量计,由你的账户承担)。Key 只保存在本机,不会上传任何第三方服务器。</p>
+      <label>API Key</label>
+      <input type="password" id="keyInput" placeholder="sk-...">
+      <p class="hint">在哪里获取?登录 platform.deepseek.com → API Keys → 创建。</p>
+      <div class="actions">
+        <button class="btn-pri" onclick="saveKey()">保存并继续</button>
+      </div>
+      <p class="hint" style="margin-top:10px">不想现在配置?可以 <a href="javascript:skipKey()" style="color:var(--pri)">先跳过,直接看原型</a></p>
+    </div>
+  </section>
+
+  <!-- 第1步 上传 -->
+  <section id="view-upload" style="display:none">
+    <div class="card">
+      <h2>第 1 步 · 上传文献</h2>
+      <div class="drop" id="drop" onclick="document.getElementById('fileInput').click()">
+        <div class="big">📄</div>
+        <div>点击选择 PDF 文件(可多选,单篇 ≤50MB)</div>
+        <div class="hint">或把文件拖到这里 · 原型只显示文件名清单,不解析正文</div>
+      </div>
+      <input type="file" id="fileInput" multiple accept=".pdf" style="display:none">
+      <div class="or">— 或者 —</div>
+      <label>粘贴标题 + 摘要(多篇用「---」单独一行分隔)</label>
+      <textarea id="pasteArea" placeholder="示例:&#10;生成式人工智能如何影响中国劳动力薪资&#10;摘要:本文利用……&#10;---&#10;工业机器人与结构性就业变化&#10;摘要:本文基于职业和任务的视角……"></textarea>
+      <div class="actions">
+        <button class="btn-sec" onclick="show('view-home')">返回首页</button>
+        <button class="btn-pri" onclick="goParse()">下一步</button>
+      </div>
+    </div>
+    <div class="card" id="parseCard" style="display:none">
+      <h2>正在解析文献…</h2>
+      <div class="progress-wrap"><div class="progress" id="parseBar"></div></div>
+      <p class="hint" id="parseStatus">准备中…</p>
+      <div id="parseList"></div>
+    </div>
+  </section>
+
+  <!-- 第2步 确认 -->
+  <section id="view-confirm" style="display:none">
+    <div class="card">
+      <h2>第 2 步 · 确认设置 <span class="tag ok" style="margin-left:8px">默认值已选好,可直接开始</span></h2>
+      <p class="hint" id="warnLow" style="display:none;color:var(--warn)">⚠ 文献太少,建议 ≥5 篇</p>
+      <table>
+        <thead><tr><th style="width:52%">篇目(可改名)</th><th>全文精读</th><th>状态</th><th></th></tr></thead>
+        <tbody id="confirmList"></tbody>
+      </table>
+      <div class="row" style="margin-top:18px">
+        <div style="flex:1">
+          <label>候选选题数量(1~10)</label>
+          <input type="number" id="topicCount" min="1" max="10" value="5" style="width:110px">
+        </div>
+        <div style="flex:1">
+          <label>预计成本与时长</label>
+          <p class="sub" id="costEst">—</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-sec" onclick="show('view-upload')">← 返回上传</button>
+        <button class="btn-pri" onclick="startAnalysis()">直接开始分析</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第3步 报告 -->
+  <section id="view-report" style="display:none">
+    <div class="banner noprint">⚠ 以下报告内容为<u>原型演示数据</u>(非真实 AI 分析结果),用于体验交互与证据回溯。真实分析在 MVP 阶段接入。</div>
+    <div class="card noprint" id="genCard">
+      <h2>分析进行中…</h2>
+      <div class="stage genning" id="g0"><span class="spinner"></span>第 0 步 · 主题聚类(把文献分到研究主题)</div>
+      <div class="stage genning" id="g1"><span class="spinner"></span>第 1 步 · 逐篇抽取证据(研究问题/方法/数据/发现)</div>
+      <div class="stage genning" id="g2"><span class="spinner"></span>第 2 步 · 组内缺口识别(每条缺口附文献证据)</div>
+      <div class="stage genning" id="g3"><span class="spinner"></span>第 3 步 · 生成候选选题(题目+缺口+依据)</div>
+      <div class="progress-wrap"><div class="progress" id="genBar"></div></div>
+      <p class="hint" id="genStatus">已用估算费用:¥0.00</p>
+    </div>
+
+    <div class="card" id="secOverview" style="display:none">
+      <h2>① 文献概览 <span class="tag ok">✓ 已完成</span></h2>
+      <table>
+        <tr><th>批次</th><td>演示批次(8 篇文献)</td><th>成功解析</th><td>7 / 8 篇</td><th>失败</th><td>1 篇(见失败清单)</td></tr>
+        <tr><th>语言分布</th><td>中文 6 · 英文 2</td><th>年份分布</th><td colspan="3">2019~2026,集中于 2024~2026</td></tr>
+        <tr><th>主题分布</th><td colspan="5">AI与劳动力市场(5 篇)、机器人应用(2 篇)、生成式AI与职业(1 篇)</td></tr>
+        <tr><th>方法分布</th><td colspan="5">计量实证 5 篇 · 理论分析 2 篇 · 综述 1 篇</td></tr>
+      </table>
+    </div>
+
+    <div class="card" id="secGaps" style="display:none">
+      <h2>② 研究缺口清单 <span class="tag ok">✓ 已完成</span></h2>
+      <p class="hint">每条缺口附 ≥2 篇支撑文献的原文证据,点击「查看证据」可回溯原文位置。</p>
+      <div id="gapCards"></div>
+    </div>
+
+    <div class="card" id="secTopics" style="display:none">
+      <h2>③ 候选选题建议(5 个) <span class="tag ok">✓ 已完成</span></h2>
+      <p class="hint">每个选题 = 具体题目 + 背后缺口 + 文献依据;题目可直接用于开题。</p>
+      <div id="topicCards"></div>
+    </div>
+
+    <div class="card" id="secIndex" style="display:none">
+      <h2>④ 证据索引 <span class="tag ok">✓ 已完成</span></h2>
+      <table>
+        <thead><tr><th>结论</th><th>支撑文献</th><th>原文位置</th></tr></thead>
+        <tbody id="indexBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card" id="secFail" style="display:none">
+      <h2>⑤ 失败清单</h2>
+      <table>
+        <thead><tr><th>文件名</th><th>原因</th><th>可否重试</th></tr></thead>
+        <tbody>
+          <tr><td>W08_scan_扫描版论文.pdf</td><td>无文本层(扫描版)</td><td>否(OCR 属二期功能)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" id="secDecl" style="display:none">
+      <h2>⑥ 声明与参数</h2>
+      <p class="hint">本报告由 AI 生成,选题与缺口结论仅供选题参考,请在开题前人工核验原文与导师确认。参数:摘要级分析(0 篇全文精读)· 5 个选题 · 模型 deepseek-chat · 生成时间 2026-11-29 · 估算费用 ¥0.85(演示)。</p>
+    </div>
+
+    <div class="card noprint" id="exportCard" style="display:none">
+      <div class="actions" style="justify-content:flex-start">
+        <button class="btn-pri" onclick="exportWord()">⬇ 导出 Word</button>
+        <button class="btn-sec" onclick="exportPdf()">⬇ 导出 PDF(打印)</button>
+        <button class="btn-sec" onclick="location.reload()">↺ 重新开始</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- 证据弹层 -->
+<div class="modal-mask" id="evMask">
+  <div class="modal">
+    <h3>支撑证据 <span class="tag" id="evType"></span></h3>
+    <p><b id="evTitle"></b> <span class="meta" id="evMeta"></span></p>
+    <div class="quote" id="evQuote"></div>
+    <p class="meta">原文位置:<span id="evLoc"></span></p>
+    <p class="hint" style="color:var(--warn)">注:原型演示数据,引文为示意。</p>
+    <div class="close-row"><button class="btn-pri" onclick="closeModal('evMask')">关闭</button></div>
+  </div>
+</div>
+
+<!-- 设置弹层 -->
+<div class="modal-mask" id="setMask">
+  <div class="modal">
+    <h3>设置</h3>
+    <label>API Key(掩码显示)</label>
+    <div class="kv"><input type="password" id="setKey" placeholder="未配置"><button class="btn-sec" onclick="toggleShow('setKey')">显示</button></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn-sec" onclick="testConn()">测试连接</button>
+      <button class="btn-sec" onclick="checkBalance()">查询余额</button>
+    </div>
+    <label>模型</label>
+    <select id="setModel">
+      <option>deepseek-chat</option>
+      <option>deepseek-reasoner</option>
+    </select>
+    <label>接口地址(高级)</label>
+    <input type="text" id="setBase" value="https://api.deepseek.com">
+    <div class="close-row">
+      <button class="btn-sec" onclick="closeModal('setMask')">取消</button>
+      <button class="btn-pri" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============ 状态 ============ */
+let items = [];              // 篇目 {id,title,full,size,status:'ok'|'fail',reason}
+let key = localStorage.getItem('gkm_key')||'';
+let model = localStorage.getItem('gkm_model')||'deepseek-chat';
+let base = localStorage.getItem('gkm_base')||'https://api.deepseek.com';
+let usedKey = !!key;
+
+/* ============ 视图切换 ============ */
+function show(id){
+  document.querySelectorAll('main>section').forEach(s=>s.style.display='none');
+  document.getElementById(id).style.display='block';
+  if(id==='view-home') setKeyStatus();
+}
+
+/* ============ 首页 ============ */
+function setKeyStatus(){
+  document.getElementById('keyStatus').textContent = usedKey
+    ? '✓ API Key 已配置(掩码:'+mask(key)+')· 模型 '+model
+    : '尚未配置 API Key · 首次使用时将引导配置';
+}
+function startFlow(){
+  if(!usedKey){ show('view-key'); } else { show('view-upload'); }
+}
+function saveKey(){
+  const v = document.getElementById('keyInput').value.trim();
+  if(!/^sk-/.test(v)){ toast('Key 格式不正确:应以 sk- 开头(错误码 401)'); return; }
+  key=v; localStorage.setItem('gkm_key',key); usedKey=true; setKeyStatus();
+  toast('✓ Key 已保存(仅存本机)'); show('view-upload');
+}
+function skipKey(){ toast('已跳过,原型可直接体验'); show('view-upload'); }
+
+/* ============ 第1步 上传 ============ */
+const drop = document.getElementById('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+drop.addEventListener('drop',e=>{
+  e.preventDefault(); drop.classList.remove('drag');
+  if(e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]);
+});
+document.getElementById('fileInput').addEventListener('change',e=>{
+  addFiles([...e.target.files]); e.target.value='';
+});
+function addFiles(files){
+  let added=0, dup=0, big=0, bad=0;
+  files.forEach(f=>{
+    const sizeMB=f.size/1048576;
+    const dupT = items.find(i=>i.title===f.name);
+    if(dupT){dup++;return;}
+    if(!/\.pdf$/i.test(f.name)){bad++;return;}
+    if(sizeMB>50){big++;return;}
+    // 原型:不解析正文,只列清单;模拟一个"坏文件"规则:文件名含 scan 的视为扫描版
+    const fail=/scan/i.test(f.name);
+    items.push({id:'p'+(items.length+1),title:f.name,full:f.name,size:sizeMB.toFixed(1)+' MB',status:fail?'fail':'ok',reason:fail?'无文本层(扫描版)':''});
+    added++;
+  });
+  const msgs=[];
+  if(added)msgs.push('已加入 '+added+' 篇');
+  if(dup)msgs.push('重复文件已跳过 '+dup+' 个');
+  if(big)msgs.push('超过 50MB 已拒绝 '+big+' 个');
+  if(bad)msgs.push('非 PDF 文件已拒绝 '+bad+' 个');
+  toast(msgs.join(';')||'没有可加入的文件');
+  renderUploadList();
+}
+function renderUploadList(){
+  // 上传页暂用简表提示
+}
+function goParse(){
+  const txt = document.getElementById('pasteArea').value.trim();
+  if(txt){
+    const parts = txt.split(/\n\s*---+\s*\n/).map(s=>s.trim()).filter(Boolean);
+    parts.forEach((p,i)=>{
+      const lines=p.split('\n');
+      const title=lines[0].slice(0,60);
+      const body=lines.slice(1).join(' ').length;
+      if(body<100 && parts.length===1 && body===0){ toast('粘贴内容无法分篇:请用「---」单独一行分隔,或直接选 PDF'); return; }
+      items.push({id:'p'+(items.length+1),title:title+(lines.length>1?'(粘贴)':''),full:p,size:'粘贴文本',status:'ok',reason:''});
+    });
+    document.getElementById('pasteArea').value='';
+    toast('已按「---」分篇加入 '+parts.length+' 篇');
+  }
+  if(!items.length){ toast('请先选择 PDF 或粘贴文献内容'); return; }
+  // 进入解析模拟
+  document.getElementById('parseCard').style.display='block';
+  show('view-upload');
+  let i=0;
+  const bar=document.getElementById('parseBar'), st=document.getElementById('parseStatus'), pl=document.getElementById('parseList');
+  pl.innerHTML='';
+  const iv=setInterval(()=>{
+    if(i>=items.length){
+      clearInterval(iv);
+      bar.style.width='100%';
+      st.textContent='解析完成:成功 '+items.filter(x=>x.status==='ok').length+' 篇,失败 '+items.filter(x=>x.status==='fail').length+' 篇(失败不影响整体,见报告失败清单)';
+      setTimeout(()=>{ step(2); show('view-confirm'); renderConfirm(); },600);
+      return;
+    }
+    const it=items[i]; i++;
+    bar.style.width=Math.round(i/items.length*100)+'%';
+    st.textContent='正在解析 '+i+'/'+items.length+'…';
+    const d=document.createElement('div');
+    d.className='file-item';
+    d.innerHTML='<span class="fname">'+esc(it.title)+'</span><span class="meta">'+it.size+'</span>'+(it.status==='fail'?'<span class="tag err">'+esc(it.reason)+'</span>':'<span class="tag ok">✓</span>');
+    pl.appendChild(d);
+  },450);
+}
+
+/* ============ 第2步 确认 ============ */
+function renderConfirm(){
+  const tb=document.getElementById('confirmList');
+  tb.innerHTML='';
+  items.forEach(it=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td><input type="text" value="'+esc(it.title)+'" onchange="rename(this,\''+it.id+'\')" style="border:none;background:transparent;padding:0;width:100%"></td>'
+      +'<td>'+(it.status==='ok'?'<label style="margin:0;font-weight:400;font-size:13px"><input type="checkbox" class="deep" data-id="'+it.id+'"> 精读(+¥)</label>':'—')+'</td>'
+      +'<td>'+(it.status==='ok'?'<span class="tag ok">待分析</span>':'<span class="tag err">'+esc(it.reason)+'</span>')+'</td>'
+      +'<td><button class="btn-ghost" onclick="delItem(\''+it.id+'\')">删除</button></td>';
+    tb.appendChild(tr);
+  });
+  document.getElementById('warnLow').style.display = items.filter(x=>x.status==='ok').length<5 ? 'block':'none';
+  document.getElementById('topicCount').value = localStorage.getItem('gkm_topics')||5;
+  document.getElementById('topicCount').onchange=function(){ this.value=Math.min(10,Math.max(1,+this.value||5)); calcCost(); };
+  document.querySelectorAll('.deep').forEach(c=>c.onchange=calcCost);
+  calcCost();
+}
+function calcCost(){
+  const ok=items.filter(x=>x.status==='ok').length;
+  const deep=document.querySelectorAll('.deep:checked').length;
+  const n=document.getElementById('topicCount').value;
+  const cost=(ok*0.006+deep*0.02+n*0.01).toFixed(2);
+  const min=Math.ceil(ok*3/60+(deep*5));
+  document.getElementById('costEst').textContent='约 ¥'+cost+' · '+min+'~'+(min+5)+' 分钟(演示估算,实际按 DeepSeek 账单)';
+}
+function rename(el,id){ const it=items.find(x=>x.id===id); if(it)it.title=el.value.trim()||it.title; }
+function delItem(id){ items=items.filter(x=>x.id!==id); renderConfirm(); }
+function step(n){ ['st1','st2','st3'].forEach((s,i)=>{ const el=document.getElementById(s); el.classList.toggle('on',i<n); }); }
+
+/* ============ 第3步 报告(演示数据) ============ */
+function startAnalysis(){
+  localStorage.setItem('gkm_topics', document.getElementById('topicCount').value);
+  step(3); show('view-report');
+  // 重置
+  ['g0','g1','g2','g3'].forEach(g=>{document.getElementById(g).classList.add('genning');document.getElementById(g).classList.remove('done')});
+  ['secOverview','secGaps','secTopics','secIndex','secFail','secDecl','exportCard'].forEach(s=>document.getElementById(s).style.display='none');
+  document.getElementById('genCard').style.display='block';
+  document.getElementById('genBar').style.width='0';
+  renderGaps(); renderTopics(); renderIndex();
+  const seq=[['g0',12,25,'第 0 步完成:8 篇文献归入 3 个主题'],['g1',25,55,'第 1 步完成:7 篇证据抽取成功(1 篇失败已跳过)'],['g2',55,82,'第 2 步完成:识别 3 个研究缺口,证据校验通过'],['g3',82,100,'第 3 步完成:生成 5 个候选选题']];
+  let t=0;
+  seq.forEach((s,i)=>{
+    setTimeout(()=>{
+      document.getElementById(s[0]).classList.remove('genning');
+      document.getElementById(s[0]).textContent='✓ '+s[3];
+      document.getElementById('genBar').style.width=s[1]+'%';
+      if(i===seq.length-1){
+        document.getElementById('genStatus').textContent='分析完成 · 已用估算费用:¥0.85(演示)';
+        ['secOverview','secGaps','secTopics','secIndex','secFail','secDecl','exportCard'].forEach((sec,idx)=>{
+          setTimeout(()=>{ document.getElementById('sec').style.display='block'; window.scrollTo({top:document.getElementById(sec).offsetTop-80,behavior:'smooth'}); }, idx*900);
+        });
+      }
+    }, t+=1000);
+  });
+}
+
+/* 演示数据 */
+const papers={
+  p1:{title:'生成式人工智能如何影响中国劳动力薪资',meta:'郑世林 等 · 2024 · 中文期刊(演示)',quote:'生成式人工智能对高技能劳动者的薪资产生了显著的正向溢出,但对重复性岗位形成替代压力。',loc:'第 4 节 · 实证结果,第 12 页'},
+  p2:{title:'人工智能的新测度方法及其应用',meta:'李晓宇、叶初升 · 2024(演示)',quote:'现有研究多采用工业机器人安装密度刻画人工智能,对生成式AI的直接测度仍缺乏统一框架。',loc:'第 2 节 · 文献综述,第 5 页'},
+  p3:{title:'智能化转型、技能适配与就业结构分化',meta:'李静 等 · 2024(演示)',quote:'技能适配速度滞后于智能化转型速度,是就业结构分化的关键机制。',loc:'结论部分,第 15 页'},
+  p4:{title:'数字技术演进与就业的性别差异',meta:'李力行、莫怡青 · 2024(演示)',quote:'数字技术对女性就业的影响在结果端证据较多,机制端的职业隔离演变缺乏追踪数据。',loc:'第 5 节 · 不足与展望,第 18 页'},
+  p5:{title:'大语言模型对劳动力需求的影响',meta:'廖婉晴 等 · 2024(演示)',quote:'大语言模型显著改变了任务层面的劳动力需求结构,但微观个体层面的长期追踪证据仍然稀缺。',loc:'第 6 节 · 研究展望,第 20 页'},
+  p6:{title:'工业机器人与结构性就业变化:职业和任务的视角',meta:'N10 · 2025(演示)',quote:'机器人对就业的冲击在职业—任务层面高度异质,人机协作程度是解释异质性的重要维度。',loc:'第 3 节,第 9 页'},
+  p7:{title:'机器人应用、人机适配与工资效应',meta:'N11 · 2024(演示)',quote:'人机适配度较高的企业工资效应为正,而适配不足的企业呈现负效应。',loc:'实证分析,第 11 页'}
+};
+const gaps=[
+  {id:'g1',theme:'生成式AI与劳动力市场',desc:'生成式AI对专业型白领岗位的技能溢价影响,缺乏微观个体层面的长期追踪研究;现有证据多来自截面或任务层面。',conf:'高',ev:[['p1','生成式AI显著影响薪资,但追踪数据有限'],['p5','微观个体长期追踪证据稀缺']],suggest:'建议:利用个体面板数据(如CFPS/CLDS),构造岗位生成式AI暴露度指标,检验技能溢价的动态演变。'},
+  {id:'g2',theme:'机器人应用与工资',desc:'人机协作程度差异对工资效应的异质性分析不足:多数研究将机器人应用视为同质冲击,未区分协作/替代情境。',conf:'高',ev:[['p6','人机协作程度是解释异质性的重要维度'],['p7','人机适配度不同的企业工资效应方向相反']],suggest:'建议:按任务的人机互补/替代属性分解机器人暴露度,做异质性回归与机制检验。'},
+  {id:'g3',theme:'AI与就业性别差异',desc:'AI就业冲击的性别差异研究集中在结果端(就业率/工资),机制端(职业隔离演变、技能再配置)缺乏追踪证据。',conf:'中',ev:[['p4','机制端的职业隔离演变缺乏追踪数据'],['p1','替代压力在岗位类型上分布不均']],suggest:'建议:结合职业隔离指数的时间序列,检验AI渗透速度与性别职业结构变迁的因果关联。'}
+];
+const topics=[
+  {id:'t1',title:'生成式AI暴露度对劳动者技能溢价的影响——基于个体面板数据的追踪研究',gap:'g1',inn:'将生成式AI暴露度从任务层面下沉到个体—岗位层面,首次提供微观动态证据。',fea:'数据:CFPS/CLDS 多期面板,方法:双向固定效应+事件研究。',ev:[['p1',''],['p5','']]},
+  {id:'t2',title:'人机协作还是替代?机器人应用对企业工资结构的异质性影响',gap:'g2',inn:'以人机互补/替代属性分解暴露度,回答"协作溢价"与"替代惩罚"的分界条件。',fea:'数据:工业机器人安装数据+企业薪酬数据,方法:异质性处理效应。',ev:[['p6',''],['p7','']]},
+  {id:'t3',title:'人工智能渗透与职业性别隔离演变:机制与证据',gap:'g3',inn:'把研究视角从就业结果转向职业隔离演变机制,填补机制端空白。',fea:'数据:职业隔离指数+AI渗透指标,方法:动态面板/分解分析。',ev:[['p4',''],['p1','']]},
+  {id:'t4',title:'大语言模型采纳对专业型白领岗位任务结构的影响——以软件/咨询行业为例',gap:'g1',inn:'聚焦生成式AI冲击最直接的专业岗位,任务级证据可操作性强。',fea:'数据:招聘大数据(JDC),方法:双重差分。',ev:[['p5',''],['p1','']]},
+  {id:'t5',title:'技能适配速度与就业结构分化:智能化转型中的动态均衡',gap:'g2',inn:'把技能适配滞后纳入统一分析框架,连接转型速度与结构分化。',fea:'数据:分行业技能供需指标,方法:理论模型+校准。',ev:[['p3',''],['p6','']]}
+];
+function renderGaps(){
+  document.getElementById('gapCards').innerHTML = gaps.map(g=>{
+    const ev = g.ev.map(e=>'<span class="ev-link" onclick="openEv(\''+g.id+'\',\''+e[0]+'\')">'+papers[e[0]].title.slice(0,14)+'… ▸</span>').join('');
+    return '<div class="gap-card"><h4><span class="tag">'+esc(g.theme)+'</span>置信度:'+g.conf+'</h4>'
+      +'<p>'+esc(g.desc)+'</p><p class="meta">支撑文献(2 篇):'+ev+'</p>'
+      +'<p class="meta">💡 '+esc(g.suggest)+'</p></div>';
+  }).join('');
+}
+function renderTopics(){
+  document.getElementById('topicCards').innerHTML = topics.map(t=>{
+    const ev = t.ev.map(e=>'<span class="ev-link" onclick="openEv(\''+t.id+'\',\''+e[0]+'\')">'+papers[e[0]].title.slice(0,14)+'… ▸</span>').join('');
+    return '<div class="topic-card"><h4>'+esc(t.title)+'</h4>'
+      +'<p class="meta">对应缺口:<span class="ev-link" onclick="openEv(\''+t.id+'\',\'g\')">'+(t.gap==='g1'?'g1 生成式AI与技能溢价':t.gap==='g2'?'g2 人机协作与工资':'g3 性别差异机制')+' ▸</span></p>'
+      +'<p><b>创新点:</b>'+esc(t.inn)+'</p><p><b>可行性:</b>'+esc(t.fea)+'</p>'
+      +'<p class="meta">支撑文献:'+ev+'</p></div>';
+  }).join('');
+}
+function renderIndex(){
+  document.getElementById('indexBody').innerHTML = [
+    ['缺口 g1','生成式AI与技能溢价(2 篇)','p1 第12页 · p5 第20页'],
+    ['缺口 g2','人机协作与工资(2 篇)','p6 第9页 · p7 第11页'],
+    ['缺口 g3','性别差异机制(2 篇)','p4 第18页 · p1 第12页'],
+    ['选题 t1','个体面板追踪选题(2 篇)','p1 · p5'],
+    ['选题 t2','人机协作异质性(2 篇)','p6 · p7'],
+    ['选题 t3','职业性别隔离演变(2 篇)','p4 · p1']
+  ].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('');
+}
+function openEv(src,pid){
+  if(pid==='g'){ closeModal('evMask'); return; }
+  const p=papers[pid];
+  document.getElementById('evType').textContent = src[0]==='g'?'缺口证据':'选题证据';
+  document.getElementById('evTitle').textContent=p.title;
+  document.getElementById('evMeta').textContent=p.meta;
+  document.getElementById('evQuote').textContent='“'+p.quote+'”';
+  document.getElementById('evLoc').textContent=p.loc;
+  document.getElementById('evMask').classList.add('show');
+}
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal-mask').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('show'); }));
+
+/* ============ 导出 ============ */
+function reportHtml(){
+  const g=document.getElementById('gapCards').innerHTML, t=document.getElementById('topicCards').innerHTML;
+  return '<html><head><meta charset="UTF-8"><title>AI缺口挖掘助手-分析报告</title></head><body>'
+    +'<h1>AI缺口挖掘助手 · 分析报告(演示)</h1>'
+    +'<h2>① 文献概览</h2><p>演示批次 8 篇:成功解析 7 篇,失败 1 篇;中文 6 · 英文 2;主题:AI与劳动力市场/机器人应用/生成式AI与职业。</p>'
+    +'<h2>② 研究缺口清单</h2>'+g
+    +'<h2>③ 候选选题建议(5 个)</h2>'+t
+    +'<p><i>注:原型演示数据,非真实分析结果。</i></p></body></html>';
+}
+function exportWord(){
+  const blob=new Blob([reportHtml()],{type:'application/msword'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='AI缺口挖掘助手-分析报告.doc'; a.click();
+  toast('✓ Word 已导出(原型为演示数据)');
+}
+function exportPdf(){ toast('请在弹出的打印对话框中选择「另存为 PDF」'); setTimeout(()=>window.print(),400); }
+
+/* ============ 设置 ============ */
+function openSettings(){ document.getElementById('setKey').value=key; document.getElementById('setModel').value=model; document.getElementById('setBase').value=base; document.getElementById('setMask').classList.add('show'); }
+function toggleShow(id){ const el=document.getElementById(id); el.type = el.type==='password'?'text':'password'; }
+function testConn(){ if(!document.getElementById('setKey').value.trim()){toast('错误:未配置 Key(401)');return;} toast('✓ 连接正常(演示)'); }
+function checkBalance(){ if(!document.getElementById('setKey').value.trim()){toast('错误:未配置 Key');return;} toast('余额:¥3.62(演示,实际以 platform.deepseek.com 为准)'); }
+function saveSettings(){
+  const k=document.getElementById('setKey').value.trim();
+  if(k && !/^sk-/.test(k)){ toast('Key 格式不正确(401)'); return; }
+  if(k){ key=k; localStorage.setItem('gkm_key',key); usedKey=true; }
+  model=document.getElementById('setModel').value; base=document.getElementById('setBase').value;
+  localStorage.setItem('gkm_model',model); localStorage.setItem('gkm_base',base);
+  closeModal('setMask'); toast('✓ 设置已保存'); setKeyStatus();
+}
+
+/* ============ 工具 ============ */
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function mask(k){ return k? k.slice(0,6)+'••••'+k.slice(-4) : ''; }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2600); }
+
+/* 初始 */
+setKeyStatus();
+</script>
+</body>
+</html>
